@@ -20,3 +20,4 @@
 分析メモ(`docs/analysis/`)の表の数値は、`src/analysis/` のスクリプトで再現できる。
 | 累積リターン(5・10・20日)の期間比較 | `src/analysis/compare_horizons.py` | `make analysis` |
 | 平均リターンと累積リターンの関係(5・10・20日) | `src/analysis/target_relation.py` | `make analysis` |
+| リターンの性質(分布・年別・局面別・自己相関・重なり) | `src/analysis/return_distribution.py` | `make analysis` |

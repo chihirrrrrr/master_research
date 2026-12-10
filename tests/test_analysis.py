@@ -62,3 +62,26 @@ def test_target_relation_cumulative_is_about_h_times_the_mean():
     close = pd.Series(100 * np.cumprod(1 + np.random.default_rng(0).normal(0.0003, 0.01, 400)), index=pd.bdate_range("2020-01-01", periods=400))
     rel = tr.relation(close, horizons=(5,)).iloc[0]
     assert rel["相関"] > 0.99 and 4.8 < rel["比(累積/平均、中央値)"] < 5.2 and rel["符号の一致"] > 0.95
+
+
+def test_return_distribution_definitions():
+    from src.analysis import return_distribution as rd
+    close = pd.Series([100.0, 110.0, 99.0, 99.0, 120.0, 130.0], index=pd.bdate_range("2020-01-01", periods=6))
+    fr = rd.forward_returns(close, horizons=(1, 2))
+    assert fr["1日"].iloc[0] == pytest.approx(10.0) and fr["2日"].iloc[0] == pytest.approx(-1.0)  # 終値(t+h)/終値(t)−1 [%]
+    assert fr["2日"].iloc[-2:].isna().all()                                                      # 末尾の h 行は欠損
+    ep = rd.a4_episodes(close)                                                                    # 110 → 99 → (回復) 120
+    assert ep.iloc[0]["最大下落率"] == pytest.approx(99 / 110 - 1) and ep.iloc[0]["高値→底(営業日)"] == 1
+    r = pd.Series([1, 1, -1, 1, 1, 1, -1, -1], dtype=float, index=pd.bdate_range("2020-01-01", periods=8))
+    st = rd.a4_streaks(r, maxlen=3)
+    assert st.attrs["longest"] == {"上昇": 3, "下落": 2}
+
+
+def test_return_distribution_tail_and_mixture():
+    from src.analysis import return_distribution as rd
+    rng = np.random.default_rng(0)
+    x = pd.Series(np.concatenate([rng.normal(0, 0.5, 900), rng.normal(0, 3.0, 100)]))   # 静かな日と荒れた日の混合
+    bic, comp, _ = rd.a3_mixture(x)
+    assert bic.set_index("成分数")["BIC"].idxmin() >= 2 and comp.iloc[1]["標準偏差"] > 3 * comp.iloc[0]["標準偏差"] * 0.5
+    d = rd.a1_describe(pd.DataFrame({"1日": x}))
+    assert d.loc[0, "超過尖度"] > 1 and d.loc[0, "±3σ超の割合"] > 0.0027

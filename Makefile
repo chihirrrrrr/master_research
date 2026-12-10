@@ -70,3 +70,4 @@ analysis:
 	$(PY) -m src.analysis.summarize_runs $(wildcard results/runs/20261008_study1_numeric_reg1_all) $(wildcard results/runs/20261008_study1_numeric_nyt_reg1_all) --out results/analysis/per_year_reg1.md
 	$(PY) -m src.analysis.compare_horizons --out results/analysis/horizon_compare.md
 	$(PY) -m src.analysis.target_relation --out results/analysis/target_relation.md
+	$(PY) -m src.analysis.return_distribution --out results/analysis/return_distribution.md --fig results/figures

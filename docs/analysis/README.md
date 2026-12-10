@@ -27,6 +27,7 @@
 | 20261015_study1_A0m_A1m_drop_level_xgboost.md | 研究1: 水準系(tnx_level など)を外した検証 |
 | 20261105_study1_A0m_A1m_cum5_xgboost.md | 研究1: 目的変数を5日累積リターンにした版 |
 | 20261119_study1_A0m_A1m_horizon_5_10_20_xgboost.md | 研究1: 5・10・20日累積リターンの比較(精度・SHAP) |
+| 20261119_study1_return_distribution.md | S&P500リターン(日次・5・10・20日)の性質: 分布・年別・局面別・自己相関・重なり(記述的な分析) |
 | 20261015_study1_features_distribution.md | 研究1: 特徴量23個の分布(歪み・外れ値・時期のずれ・冗長性) |
 
 ## 指標の読み方

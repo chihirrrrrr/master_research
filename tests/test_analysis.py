@@ -85,3 +85,20 @@ def test_return_distribution_tail_and_mixture():
     assert bic.set_index("成分数")["BIC"].idxmin() >= 2 and comp.iloc[1]["標準偏差"] > 3 * comp.iloc[0]["標準偏差"] * 0.5
     d = rd.a1_describe(pd.DataFrame({"1日": x}))
     assert d.loc[0, "超過尖度"] > 1 and d.loc[0, "±3σ超の割合"] > 0.0027
+
+
+def test_extreme_labels_use_train_only_and_year_balance():
+    import numpy as np
+    from src.models import study1_extreme as ex
+    rng = np.random.default_rng(0)
+    y = rng.normal(0, 100, 2000)
+    yrs = np.repeat(np.arange(2008, 2016), 250)
+    m, lab = ex.training_labels(y, "extreme", 0.1, yrs)
+    assert abs(m.mean() - 0.2) < 0.01 and set(lab[m]) == {0, 1}
+    y2 = y.copy(); y2[yrs == 2008] *= 5  # 危機の年だけ大きくする
+    ma, _ = ex.training_labels(y2, "extreme", 0.1, yrs)
+    mb, _ = ex.training_labels(y2, "extreme_year", 0.1, yrs)
+    assert ma[yrs == 2008].mean() > 0.5          # A は危機の年に偏る
+    assert abs(mb[yrs == 2008].mean() - 0.2) < 0.02  # B は年ごとに約20%
+    ms, ls = ex.training_labels(y, "sign", 0.1, yrs)
+    assert ms.all() and ls.sum() == (y > 0).sum()

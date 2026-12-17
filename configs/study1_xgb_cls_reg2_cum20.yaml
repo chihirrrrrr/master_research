@@ -1,0 +1,15 @@
+# 研究1: 20日累積リターンの極端な日の分類。回帰の reg2 に相当する強さ(強い)。2026-12-17。注意点は study1_xgb_cls_reg1_cum20.yaml と同じ。
+target: spx_cum_fwd20
+embargo_days: 19
+extreme_quantile: 0.10
+model:
+  n_estimators_max: 300
+  early_stopping_rounds: 30
+  learning_rate: 0.01
+  subsample: 0.6
+  colsample_bytree: 0.5
+  reg_lambda: 20
+  grid:
+    max_depth: [1]
+    min_child_weight: [6, 12]
+  seeds: [0, 1, 2, 3, 4]

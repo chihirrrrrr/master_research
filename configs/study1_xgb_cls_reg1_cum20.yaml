@@ -1,0 +1,17 @@
+# 研究1: 20日累積リターンの極端な日(上位10%・下位10%)の分類。XGBoost の2値分類(binary:logistic)。2026-12-17。
+# 回帰の reg1 に相当する強さ(中程度)。注意: 分類では、1サンプルの hessian が最大 0.25 なので、min_child_weight と reg_lambda を回帰より小さくしている
+# (同じ値だと、200サンプル規模の学習では1回も分割できない)。回帰の設定と数値は揃えられない。
+target: spx_cum_fwd20
+embargo_days: 19
+extreme_quantile: 0.10
+model:
+  n_estimators_max: 400
+  early_stopping_rounds: 30
+  learning_rate: 0.02
+  subsample: 0.7
+  colsample_bytree: 0.5
+  reg_lambda: 5
+  grid:
+    max_depth: [1, 2]
+    min_child_weight: [3, 6]
+  seeds: [0, 1, 2, 3, 4]

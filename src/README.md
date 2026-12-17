@@ -21,3 +21,11 @@
 | 累積リターン(5・10・20日)の期間比較 | `src/analysis/compare_horizons.py` | `make analysis` |
 | 平均リターンと累積リターンの関係(5・10・20日) | `src/analysis/target_relation.py` | `make analysis` |
 | リターンの性質(分布・年別・局面別・自己相関・重なり) | `src/analysis/return_distribution.py` | `make analysis` |
+
+- `src/models/study1_extreme.py` : 20日累積リターンの極端な日(上下10%・20%)の分類。`--mode sign|extreme|extreme_year`、`--quantile`。
+- `src/eval/bootstrap.py` : 重なりのある時系列のAUCに、ブロック・ブートストラップで95%区間をつける。
+- `src/analysis/extreme_runs.py` : 極端な日の集まり方の分析・24実行・まとめの表(`concentration` / `run` / `summary`)。
+
+- `src/analysis/extreme_shap.py` : 極端な日の分類モデルの SHAP(10
+- `src/analysis/extreme_shap.py` : 極端な日の分類モデルの SHAP(10%・20%)。
+- `src/analysis/extreme_baseline.py` : VIXのみなど少数変数のモデルと、学習なしの変数そのもののAUC。

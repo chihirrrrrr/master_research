@@ -41,12 +41,12 @@ def extreme_thresholds(y_train, q: float = 0.10):
     return float(lo), float(hi)
 
 
-def training_labels(y_train, mode: str, q: float, years=None):
+def training_labels(y_train, mode: str, q: float, years=None, center: float = 0.0):
     """(学習に使う行のマスク, ラベル 1=上昇 / 0=下落)。
     sign: 全日・符号 / extreme: 学習全体のしきい値 / extreme_year: 学習データの各年の中でしきい値を決める(年ごとに同じ割合)。"""
     y = np.asarray(y_train, dtype=float)
     if mode == "sign":
-        return np.ones(len(y), dtype=bool), (y > 0).astype(int)
+        return np.ones(len(y), dtype=bool), (y > center).astype(int)
     if mode == "extreme_year":
         yrs = np.asarray(years)
         mask, label = np.zeros(len(y), dtype=bool), np.zeros(len(y), dtype=int)
@@ -104,7 +104,7 @@ def fit_predict_cls(Xtr, ytr_label, subset, Xte, cfg: dict, share: float, embarg
 def evaluate(p: pd.DataFrame) -> dict:
     """p: date, year, y, prob, lo, hi(各行の学習しきい値)。全日の上昇/下落AUC と、極端な日の上位/下位AUC。"""
     p = p.sort_values("date").reset_index(drop=True)
-    sign = (p["y"] > 0).astype(int).to_numpy()
+    sign = (p["y"] > p["mid"]).astype(int).to_numpy()
     ext = p[(p["y"] >= p["hi"]) | (p["y"] <= p["lo"])]
     ext_label = (ext["y"] >= ext["hi"]).astype(int).to_numpy()
     out = {"all_days_sign": block_bootstrap_auc(sign, p["prob"].to_numpy()),
@@ -113,10 +113,10 @@ def evaluate(p: pd.DataFrame) -> dict:
            "prob_mean": float(p["prob"].mean()), "prob_sd": float(p["prob"].std()),
            "share_prob_over_half": float((p["prob"] > 0.5).mean()), "n_test": int(len(p))}
     for name, q in (("dev", p[p["year"] <= 2017]), ("confirm", p[p["year"] >= 2018])):
-        if len(q) and 0 < (q["y"] > 0).mean() < 1:
+        if len(q) and 0 < (q["y"] > q["mid"]).mean() < 1:
             e = q[(q["y"] >= q["hi"]) | (q["y"] <= q["lo"])]
             el = (e["y"] >= e["hi"]).astype(int)
-            out[name] = {"auc_sign": float(roc_auc_score((q["y"] > 0).astype(int), q["prob"])),
+            out[name] = {"auc_sign": float(roc_auc_score((q["y"] > q["mid"]).astype(int), q["prob"])),
                          "auc_extreme": float(roc_auc_score(el, e["prob"])) if 0 < el.mean() < 1 else None,
                          "n": int(len(q)), "n_extreme": int(len(e)), "n_extreme_down": int((1 - el).sum())}
     return out
@@ -143,14 +143,15 @@ def run(feature_set: str, mode: str, periods: str, final: bool = False, row_set=
 
     rows, per_fold = [], []
     for f in folds:
-        subset, label = training_labels(y[f["train"]], mode, q, df["date"].dt.year.to_numpy()[f["train"]])
+        center = float(np.median(y[f["train"]])) if model_cfg.get("label_center") == "median" else 0.0  # リターンは0、ボラは学習データの中央値
+        subset, label = training_labels(y[f["train"]], mode, q, df["date"].dt.year.to_numpy()[f["train"]], center)
         prob, best = fit_predict_cls(X[f["train"]], label, subset, X[f["test"]], model_cfg["model"], share, embargo)
         lo, hi = extreme_thresholds(y[f["train"]], q)
         yt = y[f["test"]]
         rows.append(pd.DataFrame({"date": df["date"].iloc[f["test"]].to_numpy(), "year": f["year"], "y": yt, "prob": prob,
-                                  "lo": lo, "hi": hi}))
+                                  "lo": lo, "hi": hi, "mid": center}))
         n_dn, n_up = int((yt <= lo).sum()), int((yt >= hi).sum())
-        auc_year = float(roc_auc_score((yt > 0).astype(int), prob)) if 0 < (yt > 0).mean() < 1 else None
+        auc_year = float(roc_auc_score((yt > center).astype(int), prob)) if 0 < (yt > center).mean() < 1 else None
         per_fold.append({"year": f["year"], "n_train": int(len(f["train"])), "n_test": int(len(f["test"])), "lo": lo, "hi": hi,
                          "test_extreme_down": n_dn, "test_extreme_up": n_up, "auc_sign_year": auc_year, "best": best})
     p = pd.concat(rows, ignore_index=True)

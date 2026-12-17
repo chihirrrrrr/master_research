@@ -1,0 +1,76 @@
+args:
+  features: numeric
+  mode: extreme_year
+  periods: all
+  final: true
+  row_set: common
+  model_config: /Users/ishikawachihiro/Documents/修士研究/master_research/configs/study1_xgb_cls_reg1_rv20.yaml
+  drop:
+  - spx_ret_1d
+  - spx_ret_5d
+  - spx_rv_20d
+  - vix_chg_1d
+  - vix_term
+  - tnx_level
+  - tnx_chg_5d
+  - term_spread
+  - wti_ret_5d
+  - copper_ret_5d
+  - gold_ret_5d
+  - sox_minus_nasdaq_5d
+  - dow
+  - month
+  - spx_range_1d
+  - spx_gap_1d
+  - spx_close_loc
+split:
+  rows: 営業日 3,499日(2008-01-31〜2021-12-23)
+  first_train:
+    start: '2008-01-31'
+    end: '2012-12-31'
+  test_years:
+  - 2013
+  - 2014
+  - 2015
+  - 2016
+  - 2017
+  - 2018
+  - 2019
+  - 2020
+  - 2021
+  embargo_days: 4
+  development:
+    first: 2013
+    last: 2017
+  confirmation:
+    first: 2018
+    last: 2021
+  inner_validation:
+    share: 0.2
+    order: time
+embargo_days_used: 19
+model:
+  target: spx_rvfwd20
+  label_center: median
+  embargo_days: 19
+  extreme_quantile: 0.1
+  model:
+    n_estimators_max: 400
+    early_stopping_rounds: 30
+    learning_rate: 0.02
+    subsample: 0.7
+    colsample_bytree: 0.5
+    reg_lambda: 5
+    grid:
+      max_depth:
+      - 1
+      - 2
+      min_child_weight:
+      - 3
+      - 6
+    seeds:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4

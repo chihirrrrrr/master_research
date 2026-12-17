@@ -79,3 +79,17 @@ def test_cumulative_targets_for_10_and_20_days():
     for h in (10, 20):
         assert t.loc[i, f"spx_cum_fwd{h}"] == pytest.approx((s["close"].iloc[i + h] / s["close"].iloc[i] - 1) * 1e4)
         assert t[f"spx_cum_fwd{h}"].iloc[-h:].isna().all() and not np.isnan(t[f"spx_cum_fwd{h}"].iloc[-h - 1])
+
+
+def test_rv_forward_target_uses_only_future_days():
+    import numpy as np
+    from src.features import market_level as ml
+    rng = np.random.default_rng(1)
+    close = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.01, 80))), index=pd.date_range("2020-01-01", periods=80, freq="B"))
+    spx = pd.DataFrame({"open": close, "high": close, "low": close, "close": close})
+    t = ml.targets(spx)
+    lr = np.log(close).diff()
+    i = 30
+    assert t["spx_rvfwd20"].iloc[i] == pytest.approx(lr.iloc[i + 1:i + 21].std())
+    assert t["spx_rvfwd20"].iloc[i] != pytest.approx(lr.iloc[i:i + 20].std())  # t の日のリターンを含まない
+    assert t["spx_rvfwd20"].iloc[-20:].isna().all() and not np.isnan(t["spx_rvfwd20"].iloc[-21])

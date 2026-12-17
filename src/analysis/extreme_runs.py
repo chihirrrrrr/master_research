@@ -23,8 +23,8 @@ REGS = {"reg1": "configs/study1_xgb_cls_reg1_cum20.yaml", "reg2": "configs/study
 QS = (0.10, 0.20)
 
 
-def run_name(feat, mode, q, reg):
-    return f"ext_{feat.replace('+', '_')}_{mode}_q{int(q * 100)}_{reg}"
+def run_name(feat, mode, q, reg, prefix="ext"):
+    return f"{prefix}_{feat.replace('+', '_')}_{mode}_q{int(q * 100)}_{reg}"
 
 
 def concentration() -> str:
@@ -77,15 +77,15 @@ def run_all() -> None:
                     print(run_name(feat, mode, q, reg), f"① {r['all_days_sign']['auc']:.3f} ② {r['extreme_days']['auc']:.3f}", flush=True)
 
 
-def load_run(feat, mode, q, reg):
-    d = ROOT / "results" / "runs" / f"{TAG}_{run_name(feat, mode, q, reg)}"
+def load_run(feat, mode, q, reg, prefix="ext"):
+    d = ROOT / "results" / "runs" / f"{TAG}_{run_name(feat, mode, q, reg, prefix)}"
     return json.loads((d / "metrics.json").read_text(encoding="utf-8"))
 
 
-def auc_excl(feat, mode, q, reg, drop_year):
+def auc_excl(feat, mode, q, reg, drop_year, prefix="ext"):
     """② を、ある年を除いて計算(1つの局面に結果が引っ張られていないかの確認)。"""
     from sklearn.metrics import roc_auc_score
-    d = ROOT / "results" / "runs" / f"{TAG}_{run_name(feat, mode, q, reg)}" / "artifacts" / "predictions.parquet"
+    d = ROOT / "results" / "runs" / f"{TAG}_{run_name(feat, mode, q, reg, prefix)}" / "artifacts" / "predictions.parquet"
     p = pd.read_parquet(d)
     p = p[p["year"] != drop_year]
     e = p[(p["y"] >= p["hi"]) | (p["y"] <= p["lo"])]

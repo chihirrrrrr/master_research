@@ -1,0 +1,16 @@
+# 研究1: 20日後の実現ボラティリティ(spx_rvfwd20)の、極端な日(高ボラ・低ボラの上下q)の分類。回帰の reg1 相当。2026-12-17。
+target: spx_rvfwd20
+label_center: median
+embargo_days: 19
+extreme_quantile: 0.10
+model:
+  n_estimators_max: 400
+  early_stopping_rounds: 30
+  learning_rate: 0.02
+  subsample: 0.7
+  colsample_bytree: 0.5
+  reg_lambda: 5
+  grid:
+    max_depth: [1, 2]
+    min_child_weight: [3, 6]
+  seeds: [0, 1, 2, 3, 4]

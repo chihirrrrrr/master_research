@@ -29,3 +29,4 @@
 - `src/analysis/extreme_shap.py` : 極端な日の分類モデルの SHAP(10
 - `src/analysis/extreme_shap.py` : 極端な日の分類モデルの SHAP(10%・20%)。
 - `src/analysis/extreme_baseline.py` : VIXのみなど少数変数のモデルと、学習なしの変数そのもののAUC。
+- `src/analysis/vol_runs.py` : 20日後の実現ボラティリティの極端な日の分類(リターン版と同じ手順、変数を絞った比較、SHAP)。

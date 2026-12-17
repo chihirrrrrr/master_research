@@ -17,12 +17,14 @@
   spx_ret_fwd1 : t+1 の日次リターン
   spx_cum_fwd5 : 5日累積リターン = 終値(t+5) / 終値(t) − 1(t の終値から、5営業日先の終値まで)
   spx_cum_fwd10, spx_cum_fwd20 : 同じく、10・20営業日先まで
+  spx_rvfwd20 : 20日後までの実現ボラティリティ = 日次の対数リターン(t+1〜t+20)の標準偏差(説明変数 spx_rv_20d と同じ定義・同じ単位。t は含まない)
 """
 import json
 import sys
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from src.features import numeric as nm
@@ -32,7 +34,7 @@ OUT = ROOT / "data" / "processed"
 
 OHLC_FEATURES = ["spx_range_1d", "spx_gap_1d", "spx_close_loc"]
 MARKET_FEATURES = nm.MACRO_FEATURES + nm.CALENDAR_FEATURES + OHLC_FEATURES
-TARGET_COLUMNS = ["spx_ret_fwd5", "spx_ret_fwd1", "spx_cum_fwd5", "spx_cum_fwd10", "spx_cum_fwd20"]
+TARGET_COLUMNS = ["spx_ret_fwd5", "spx_ret_fwd1", "spx_cum_fwd5", "spx_cum_fwd10", "spx_cum_fwd20", "spx_rvfwd20"]
 BP = 1e4
 
 
@@ -59,6 +61,8 @@ def targets(spx: pd.DataFrame) -> pd.DataFrame:
     t["spx_ret_fwd1"] = r.shift(-1) * BP
     for h in (5, 10, 20):  # t の終値 → t+h の終値(累積リターン)
         t[f"spx_cum_fwd{h}"] = (spx["close"].shift(-h) / spx["close"] - 1) * BP
+    lr = np.log(spx["close"]).diff()  # 説明変数 spx_rv_20d と同じ(対数リターンの標準偏差)
+    t["spx_rvfwd20"] = lr.rolling(20).std().shift(-20)  # 行 t は、t+1〜t+20 の20日分
     return t
 
 

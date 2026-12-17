@@ -16,16 +16,18 @@ from src.eval import walk_forward as wf
 from src.models import study1, study1_extreme as ex
 
 
-def shap_for(feat, mode, q, reg):
-    r = load_run(feat, mode, q, reg)
-    split_cfg, model_cfg = study1.load_configs(str(ROOT / REGS[reg]))
+def shap_for(feat, mode, q, reg, prefix="ext", cfgs=REGS):
+    r = load_run(feat, mode, q, reg, prefix)
+    split_cfg, model_cfg = study1.load_configs(str(ROOT / cfgs[reg]))
     cfg = model_cfg["model"]
-    df, cols = study1.load_dataset(feat, "spx_cum_fwd20", "common")
-    y, yrs = df["spx_cum_fwd20"].to_numpy(), df["date"].dt.year.to_numpy()
+    target = model_cfg["target"]
+    df, cols = study1.load_dataset(feat, target, "common")
+    y, yrs = df[target].to_numpy(), df["date"].dt.year.to_numpy()
     X = df[cols].to_numpy(float)
     parts = []
     for f, fr in zip(wf.make_folds(df["date"], list(range(2013, 2022)), 19), r["folds"]):
-        sub, lab = ex.training_labels(y[f["train"]], mode, q, yrs[f["train"]])
+        center = float(np.median(y[f["train"]])) if model_cfg.get("label_center") == "median" else 0.0
+        sub, lab = ex.training_labels(y[f["train"]], mode, q, yrs[f["train"]], center)
         pos = np.where(sub)[0]
         b = fr["best"]
         contrib = []
